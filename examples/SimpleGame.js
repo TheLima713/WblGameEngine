@@ -11,7 +11,7 @@ export default class SimpleGame {
     constructor(){
         console.log('Hello, SimpleGame!');
 
-        this.webGLRenderer = new WebGLRenderer('canvas',new V3(1920,1080).scale(0.75));
+        this.webGLRenderer = new WebGLRenderer('canvas',new V3(1920,1080, 1).scale(0.75));
 
         this.inputManager = new InputManager('canvas');
         this.entityManager = new EntityManager(this.webGLRenderer,this.inputManager);
@@ -26,8 +26,32 @@ export default class SimpleGame {
         window.addEventListener('beforeunload',this.webGLRenderer.destroy);
         console.log(this)
     }
+    async loop(dt, frame = 0) {
+        let ms = Date.now()
+        
+        await this.run(dt,frame);
+        this.draw(dt,frame);
+
+        let newDt = Date.now() - ms;
+        //console.log(`FPS: ${1000 / newDt}`);
+
+        requestAnimationFrame(async ()=>{
+            await this.loop(
+                newDt,
+                frame+1
+            );
+        });
+    }
     async load(){
         await this.webGLRenderer.load();
+        
+        await this.webGLRenderer.pushImageToArray('./images/mimir.jpeg','mimir',0);
+        await this.webGLRenderer.pushImageToArray('./images/gamer.webp','gamer',1);
+        await this.webGLRenderer.pushImageToArray('./images/fih.jpg','fih',2);
+        await this.webGLRenderer.pushImageToArray('./images/crazy.webp','angry',3);
+        await this.webGLRenderer.pushImageToArray('./images/lost.webp','lost',4);
+        await this.webGLRenderer.pushImageToArray('./images/tired.jpg','tired',5);
+        await this.webGLRenderer.pushImageToArray('./images/doggo.png','hurt',6);
         
         const isMobile = window.matchMedia("(pointer: coarse)").matches;
         this.entityManager.init({isMobile: isMobile});

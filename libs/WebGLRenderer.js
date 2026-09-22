@@ -2,6 +2,7 @@ import Color from "./Color.js";
 import Shader from "./Shader.js";
 import ShaderManager from "./ShaderManager.js";
 import V3 from "./V3.js";
+import Util from "./Util.js";
 
 const shaderParams = {
     'blit': {},
@@ -72,8 +73,10 @@ const shaderParams = {
 export default class WebGLRenderer {
     size = new V3(0,0);
     offset = new V3(0,0);
+    depthNear = -2000;
+    depthFar = 2000;
     /** @type {HTMLCanvasElement} */
-    canvas;sad
+    canvas;
     /** @type {WebGL2RenderingContext} */
     gl;
     shaders = {};
@@ -135,11 +138,11 @@ export default class WebGLRenderer {
         this.swapBuffer = new Texture(gl,this.size,2);
         
         gl.enable(gl.BLEND);
-        gl.disable(gl.BLEND);
+        //gl.disable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
         gl.enable(gl.DEPTH_TEST);
-        gl.depthFunc(gl.LESS);
+        gl.depthFunc(gl.LEQUAL);
         gl.depthMask(true);
         
         let shaderLoadTime = Date.now();
@@ -159,12 +162,6 @@ export default class WebGLRenderer {
         //this.textureBuffers['hurt-doggo'] = await Texture.fromPath(this.gl,'./images/doggo.png');
         //this.textureBuffers['gamer-doggo'] = await Texture.fromPath(this.gl,'./images/gamer.webp');
         
-        //await this.pushImageToArray('./images/mimir.jpeg','mimir',0);
-        //await this.pushImageToArray('./images/gamer.webp','gamer',1);
-        //await this.pushImageToArray('./images/fih.jpg','fih',2);
-        //await this.pushImageToArray('./images/crazy.webp','angry',3);
-        //await this.pushImageToArray('./images/lost.webp','lost',4);
-        //await this.pushImageToArray('./images/tired.jpg','tired',5);
     }
     async loadShaders() {
         const shaders = await Promise.all(
@@ -189,6 +186,13 @@ export default class WebGLRenderer {
         gl.attachShader(program, fragShader);
         
         gl.linkProgram(program);
+
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+            console.error(
+                "Program link error:",
+                gl.getProgramInfoLog(program)
+            );
+        }
         gl.useProgram(program);
         
         this.drawVertexArray = gl.createVertexArray();
@@ -249,6 +253,13 @@ export default class WebGLRenderer {
         
         gl.shaderSource(shader, source);
         gl.compileShader(shader);
+
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+            console.error(
+                `Shader compilation error (${path}):`,
+                gl.getShaderInfoLog(shader)
+            );
+        }
 
         return shader;
     }
@@ -336,10 +347,7 @@ export default class WebGLRenderer {
             console.log(`Re-scaled image "${name}" from [${size.x + ',' + size.y}] to [${this.textureSize.x + ',' + this.textureSize.y}]`);
         }
 
-        let tex = new Texture(gl,this.textureArraySize,index);
-        tex.setData(imageData);
-
-        let texture = new Texture(this.gl,this.textureSize);
+        let texture = new Texture(this.gl,this.textureSize,index);
         texture.setData(imageData);
 
         this.pushTextureToArray(texture,name,index);
@@ -642,8 +650,8 @@ export default class WebGLRenderer {
         
         let textureIndex = this.textureArrayIndexes[params.textureName];
         if(textureIndex===undefined) {
-            throw new Error(`Texture ${params.textureName} not found.`);
             textureIndex = -1;
+            throw new Error(`Texture ${params.textureName} not found.`);
         }
 
         //assume p1 is the initial tip, of UV [0,0]
@@ -663,11 +671,17 @@ export default class WebGLRenderer {
             point.eu = params.UVScale.x;
             point.ev = params.UVScale.y;
             
-            // map pixel position to screen space: [0,size] -> [-1,+1]
-            let xyz = point.div(this.size).scale(2).sub(V3.one).mult(new V3(1,-1,1));
-            point.x = xyz.x;
-            point.y = xyz.y;
-            point.z = xyz.z;
+            // map pixel position to screen space: [0,size.x/size.y] -> [-1,+1]
+            // (x/y only use the canvas' pixel size - size.z has nothing to do with them)
+            point.x = (point.x / this.size.x) * 2 - 1;
+            point.y = -((point.y / this.size.y) * 2 - 1);
+
+            // map world/camera-space depth -> NDC z using an explicit depth
+            // range instead of the canvas' size.z. This is what lets the same
+            // "z" mean either a 2D draw-layering value (ex: Player at z=15) or
+            // a real 3D camera-relative depth (from Mesh.camProj) - both just
+            // need to land inside [depthNear,depthFar] to avoid being clipped.
+            point.z = Util.mapVal(point.z, this.depthNear, this.depthFar, -1, 1);
             point.w = 1.0;
 
             point.nx = params.normals[index].x;
@@ -739,13 +753,13 @@ export default class WebGLRenderer {
         const gl = this.gl;
 
         let vertexCount = this.vertexBuffer.flat().length / this.vertexDataSize;
-        
+
         gl.activeTexture(gl.TEXTURE3);
         gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.textureArrayBuffer);
         
         gl.bindFramebuffer(gl.FRAMEBUFFER, this.writeTextureObj.buffer);
-        gl.clearDepth(1.0);
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        //gl.clearDepth(1.0);
+        //gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
         gl.useProgram(this.programs.drawTri);
         gl.bindVertexArray(this.drawVertexArray);
@@ -755,7 +769,6 @@ export default class WebGLRenderer {
         gl.drawArrays(gl.TRIANGLES, 0, vertexCount);
 
         [this.writeTextureObj, this.readTextureObj] = [this.readTextureObj, this.writeTextureObj];
-        
         this.runShader('blit',{},true);
     }
     postProcess(frame) {
@@ -764,7 +777,6 @@ export default class WebGLRenderer {
             else this.runShader(exec.name,exec.params);
         })
         this.shaderExecutionBuffer = [];
-        this.runShader('blit',{},true);
     }
     requestPostProcessing(shaderName,shaderParams, fn = ()=>{}) {
         this.shaderExecutionBuffer.push({

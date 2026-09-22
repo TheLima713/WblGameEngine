@@ -21,7 +21,6 @@ out vec4 fragColor;
 
 void main() {
     vec2 mappedUV = mix(vUVStart,vUVStart + vUVScale,vUV);
-    vec4 textureArrayColor = texture(uTextureArray,vec3(mappedUV,vTextureIndex));
     // tri
     if(vType == 0.0) {
         if(vUV.x + vUV.y > 1.0) discard;
@@ -45,10 +44,10 @@ void main() {
     }
     //textured quad
     fragColor = vCol;
-    if(vTextureIndex>=0.0) fragColor = textureArrayColor;
+    if(vTextureIndex>=0.0) fragColor = texture(uTextureArray,vec3(mappedUV,vTextureIndex));
     
 
-    fragColor = vec4(fragColor.xyz * vNormal.z,1.0);
+    fragColor.xyz *= vNormal.z;
     //fragColor = vec4(mappedUV,0.0,1.0);
     //fragColor = vec4(vNormal.xyz,1.0);
     //fragColor = vec4(vec3(vPos.z),1.0);

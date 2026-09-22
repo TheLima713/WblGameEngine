@@ -688,7 +688,12 @@ export default class Mesh {
     
         let diff = point.sub(cam);
         let projected = diff.scale(-cam.z/diff.z);
-        projected.z = point.z / this.renderer.size.z;
+        // Carry the point's depth *relative to the camera* (not the raw
+        // world z, and not divided by the canvas' size.z - that constant
+        // has nothing to do with depth). WebGLRenderer.pushQuadToBuffer()
+        // now maps this into NDC using its own depthNear/depthFar range,
+        // the same normalization 2D sprites' layering z goes through.
+        projected.z = diff.z;
 
         let originOffset = this.renderer.size.scale(0.5);
         let output = originOffset.add(projected.mult(new V3(1,-1,1)))

@@ -205,11 +205,11 @@ export default class V3 {
      * @returns {V3}
      */
     static angToVec(ang) {
-        let vec = V3(
+        let vec = new V3(
             Math.cos(ang),
             Math.sin(ang)
         );
-        let out = V3(
+        let out = new V3(
             vec.x,
             -vec.y
         );

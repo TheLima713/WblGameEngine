@@ -14,7 +14,7 @@ export default class Util {
     }
     static mapVal(v,vMin,vMax,oMin,oMax) {
         if(vMin===vMax) return oMin+0.5*(oMax-oMin)//can't map v
-        let normalized = (v-vMin)/vMax
+        let normalized = (v-vMin)/(vMax-vMin)
         return oMin+(oMax-oMin)*normalized
     }
     static clamp(v,min,max) {

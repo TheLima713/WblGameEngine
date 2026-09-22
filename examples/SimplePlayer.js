@@ -21,7 +21,7 @@ export default class Player {
     
     /**@type {MobilePlayerUI} */
     mobileUI;
-    spawnPoint = new V3(150,420,15);
+    spawnPoint = new V3(150,420,0);
     position = this.spawnPoint;
     direction = new V3(0,1);
     speed = V3.one.scale(5);

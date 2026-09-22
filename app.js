@@ -5,10 +5,10 @@ libs/manager objs:
 - >Scene
 */
 
-import IncremenTable from "./examples/IncrementalGame/IncremenTable.js";
+import SimpleGame from "./examples/SimpleGame.js";
 
 
-let prog = new IncremenTable();
+let prog = new SimpleGame();
 
 await prog.load();
 await prog.loop();

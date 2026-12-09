@@ -14,6 +14,7 @@ in vec2 vUVScale;
 in vec4 vCol;
 in float vType;
 in float vRadius;
+in float vBorder;
 in float vEmission;
 in float vTextureIndex;
 
@@ -21,25 +22,40 @@ out vec4 fragColor;
 
 void main() {
     vec2 mappedUV = mix(vUVStart,vUVStart + vUVScale,vUV);
+
     // tri
     if(vType == 0.0) {
         if(vUV.x + vUV.y > 1.0) discard;
-        if(vRadius > 0.0) {
-            if(vUV.x > vRadius && vUV.y > vRadius && vUV.x + vUV.y < 1.0 - vRadius) discard;
+        if(vBorder > 0.0) {
+            if(vUV.x > vBorder && vUV.y > vBorder && vUV.x + vUV.y < 1.0 - vBorder) discard;
         }
     }
     // quad
     if(vType == 1.0) {
+        if(vBorder > 0.0 && vRadius <= 0.0) {
+            if(vUV.x > vBorder && vUV.y > vBorder && vUV.x < 1.0 - vBorder && vUV.y < 1.0 - vBorder) discard;
+        }
         if(vRadius > 0.0) {
-            if(vUV.x > vRadius && vUV.y > vRadius && vUV.x < 1.0 - vRadius && vUV.y < 1.0 - vRadius) discard;
+            vec2 norm = vUV * 2.0 - 1.0;
+            vec2 margin = abs(norm) + vec2(vRadius);
+            vec2 overshoot = fract(margin);// - vec2(1.0);
+            if(margin.x > 1.0 && margin.y > 1.0) {
+                if(length(overshoot) > vRadius) discard;
+                if(vBorder > 0.0 && length(overshoot) < vRadius - vBorder) discard;
+            }
+            else if(vBorder > 0.0) {
+                if(overshoot.x < vRadius - vBorder) discard;
+                if(overshoot.y < vRadius - vBorder) discard;
+                if(margin.x < 1.0 && margin.y < 1.0) discard;
+            }
         }
     }
     // circle
     if(vType == 2.0) {
         vec2 norm = vUV * 2.0 - 1.0;
         if(length(norm) > 1.0) discard;
-        if(vRadius > 0.0) {
-            if(length(norm) < 1.0 - vRadius) discard;
+        if(vBorder > 0.0) {
+            if(length(norm) < 1.0 - vBorder) discard;
         }
     }
     //textured quad

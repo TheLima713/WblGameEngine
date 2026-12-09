@@ -5,10 +5,10 @@ libs/manager objs:
 - >Scene
 */
 
-import SimpleGame from "./examples/SimpleGame.js";
+import GlyphRenderer from "./examples/GlyphRendering/GlyphRenderer.js";
 
 
-let prog = new SimpleGame();
+let prog = new GlyphRenderer();
 
 await prog.load();
 await prog.loop();

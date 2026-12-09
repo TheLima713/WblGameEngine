@@ -4,6 +4,20 @@ import ShaderManager from "./ShaderManager.js";
 import V3 from "./V3.js";
 import Util from "./Util.js";
 
+/**
+ * @typedef {Object} DefaultParams
+ * @property {Color} [color=Color.white]
+ * @property {string} [textureName='none']
+ * @property {V3} [UVStart=V3.zero]
+ * @property {V3} [UVScale=V3.one]
+ * @property {?boolean} [flip=null]
+ * @property {number} [emission=0]
+ * @property {number} [cornerRadius=0]
+ * @property {number} [edge=0]
+ * @property {number} [width=1]
+ * @property {?number} [endWidth=null]
+ */
+
 const shaderParams = {
     'blit': {},
     'crt': {
@@ -69,7 +83,6 @@ const shaderParams = {
     },
     'hsl': {}
 }
-
 export default class WebGLRenderer {
     size = new V3(0,0);
     offset = new V3(0,0);
@@ -85,6 +98,19 @@ export default class WebGLRenderer {
     };
     shaderExecutionBuffer = [];//expects {name:string,params:{...}}
 
+    defaultParams = {
+        color: Color.white,
+        textureName: 'none',
+        UVStart: V3.zero,
+        UVScale: V3.one,
+        flip: null,
+        emission: 0,
+        cornerRadius: 0,
+        edge: 0,
+        width: 1,
+        endWidth: null
+    };
+
     /** @type {WebGLVertexArrayObject} */
     drawVertexArray;
     /** @type {WebGLBuffer} Stores the data for each point */
@@ -95,7 +121,7 @@ export default class WebGLRenderer {
 
     // local vertex for the geometry points
     vertexBuffer = [];
-    vertexDataSize = 22;// x y z w u v su sv eu ev r g b a Rad Typ Emi Tex nx ny nz nw
+    vertexDataSize = 23;// x y z w u v su sv eu ev r g b a Rad Brd Typ Emi Tex nx ny nz nw
     quadTypeIndexes = {
         'tri':0,
         'quad':1,
@@ -216,10 +242,11 @@ export default class WebGLRenderer {
 
         const aColLoc = this.addVertexAttribute(program,'aCol',4,10);
         const aRadiusLoc = this.addVertexAttribute(program,'aRadius',1,14);
-        const aTypeLoc = this.addVertexAttribute(program,'aType',1,15);
-        const aEmissionLoc = this.addVertexAttribute(program,'aEmission',1,16);
-        const aTextureIndexLoc = this.addVertexAttribute(program,'aTextureIndex',1,17);
-        const aNormalLoc = this.addVertexAttribute(program,'aNormal',4,18);
+        const aBorderLoc = this.addVertexAttribute(program,'aBorder',1,15);
+        const aTypeLoc = this.addVertexAttribute(program,'aType',1,16);
+        const aEmissionLoc = this.addVertexAttribute(program,'aEmission',1,17);
+        const aTextureIndexLoc = this.addVertexAttribute(program,'aTextureIndex',1,18);
+        const aNormalLoc = this.addVertexAttribute(program,'aNormal',4,19);
 
         this.attributeLocations = [
             aPosLoc,
@@ -228,6 +255,7 @@ export default class WebGLRenderer {
             aUVStartLoc,
             aUVScaleLoc,
             aRadiusLoc,
+            aBorderLoc,
             aTypeLoc,
             aEmissionLoc,
             aTextureIndexLoc,
@@ -403,18 +431,12 @@ export default class WebGLRenderer {
     }
     // Drawing
 
+    /**
+     * 
+     * @param {DefaultParams} params 
+     */
     fill(
-        params = {
-            color: Color.black,
-            textureName: 'none',
-            UVStart: V3.zero,
-            UVScale: V3.one,
-            flip: null,
-            emission: 0,
-            cornerRadius: 0,
-            width: 1,
-            endWidth: null
-        }
+        params = this.defaultParams
     ) {
         this.pushQuadToBuffer(
             V3.zero,
@@ -428,20 +450,10 @@ export default class WebGLRenderer {
     /**
      * @param {V3} p1 
      * @param {V3} p2 
-     * @param {*} params 
+     * @param {DefaultParams} params 
      */
     fillLine(p1,p2,
-        params = {
-            color: Color.white,
-            textureName: 'none',
-            UVStart: V3.zero,
-            UVScale: V3.one,
-            flip: null,
-            emission: 0,
-            cornerRadius: 0,
-            width: 1,
-            endWidth: null
-        }
+        params = this.defaultParams
     ) {
         if(params.endWidth===null || params.endWidth===undefined) params.endWidth = params.width;
 
@@ -466,19 +478,11 @@ export default class WebGLRenderer {
      * 
      * @param {V3} center 
      * @param {Number} radius 
-     * @param {*} params 
+     * @param {DefaultParams} params 
      */
     fillCircle(
         center,radius,
-        params = {
-            color: Color.white,
-            textureName: 'none',
-            UVStart: V3.zero,
-            UVScale: V3.one,
-            flip: null,
-            emission: 0,
-            cornerRadius: 0
-        }
+        params = this.defaultParams
     ) {
         let p1 = center.add(new V3(radius,-radius));
         let p2 = center.add(new V3(-radius,-radius));
@@ -491,19 +495,11 @@ export default class WebGLRenderer {
      * 
      * @param {V3} center 
      * @param {V3} radius 
-     * @param {*} params 
+     * @param {DefaultParams} params 
      */
     fillAimedCircle(
         center,radius,
-        params = {
-            color: Color.white,
-            textureName: 'none',
-            UVStart: V3.zero,
-            UVScale: V3.one,
-            flip: null,
-            emission: 0,
-            cornerRadius: 0
-        }
+        params = this.defaultParams
     ) {
         let diagonal = radius.add(new V3(-radius.y,radius.x));
         let diagonal90 = new V3(-diagonal.y,diagonal.x);
@@ -525,18 +521,12 @@ export default class WebGLRenderer {
      * @param {V3} p2 
      * @param {V3} p3 
      * @param {V3} p4 
-     * @param {*} params 
+     * @param {DefaultParams} params 
      */
     fillTriangle(
         p1,p2,p3,
         params = {
-            color: Color.white,
-            textureName: 'none',
-            UVStart: V3.zero,
-            UVScale: V3.one,
-            flip: null,
-            emission: 0,
-            cornerRadius: 0,
+            ...this.defaultParams,
             normal: V3.FRONT
         }
     ) {
@@ -545,7 +535,7 @@ export default class WebGLRenderer {
     /**
      * @param {V3} point 
      * @param {V3} size 
-     * @param {*} params 
+     * @param {DefaultParams} params 
      */
     fillRect(
         point,
@@ -577,21 +567,13 @@ export default class WebGLRenderer {
      * @param {V3} center 
      * @param {V3} size 
      * @param {V3} direction 
-     * @param {*} params 
+     * @param {DefaultParams} params 
      */
     fillAimedRect(
         center,
         size,
         direction,
-        params = {
-            color: Color.white,
-            textureName: 'none',
-            UVStart: V3.zero,
-            UVScale: V3.one,
-            flip: null,
-            emission: 0,
-            cornerRadius: 0
-        }
+        params = this.defaultParams
     ) {
         direction = direction.normalized();
         let heightDir = direction.scale(size.y);
@@ -616,19 +598,13 @@ export default class WebGLRenderer {
      * @param {V3} p2 
      * @param {V3} p3 
      * @param {V3} p4 
-     * @param {*} params 
+     * @param {DefaultParams} params 
      */
     pushQuadToBuffer(
         p1,p2,p3,p4,
         type,
         params = {
-            color: Color.white,
-            textureName: 'none',
-            UVStart: V3.zero,
-            UVScale: V3.one,
-            flip: null,
-            emission: 0,
-            cornerRadius: 0,
+            ...this.defaultParams,
             normals: [V3.FRONT,V3.FRONT,V3.FRONT,V3.FRONT],
             uvs: [V3.zero,new V3(0,1),V3.one,new V3(1,0)]
         }
@@ -710,6 +686,7 @@ export default class WebGLRenderer {
                 params.color.b,
                 params.color.a,
                 params.cornerRadius,
+                params.edge,
                 typeIndex,
                 params.emission,
                 textureIndex,

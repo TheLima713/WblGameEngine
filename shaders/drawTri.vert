@@ -24,6 +24,9 @@ out float vType;
 in float aRadius;
 out float vRadius;
 
+in float aBorder;
+out float vBorder;
+
 in float aEmission;
 out float vEmission;
 
@@ -40,6 +43,7 @@ void main() {
     vCol = aCol;
     vType = aType;
     vRadius = aRadius;
+    vBorder = aBorder;
     vEmission = aEmission;
     vTextureIndex = aTextureIndex;
 

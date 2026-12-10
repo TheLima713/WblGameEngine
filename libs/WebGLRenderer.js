@@ -436,7 +436,10 @@ export default class WebGLRenderer {
      * @param {DefaultParams} params 
      */
     fill(
-        params = this.defaultParams
+        params = {
+            ...this.defaultParams,
+            color: Color.black
+        }
     ) {
         this.pushQuadToBuffer(
             V3.zero,

@@ -8,6 +8,7 @@ libs/manager objs:
 import GlyphRenderer from "./examples/GlyphRendering/GlyphRenderer.js";
 
 
+
 let prog = new GlyphRenderer();
 
 await prog.load();

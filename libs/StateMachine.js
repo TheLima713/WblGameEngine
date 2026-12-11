@@ -1,6 +1,18 @@
 
 import V3 from "./V3.js";
 
+/**
+ * @typedef {Object} StateParams
+ * @property {string} name
+ * @property {Object} [params]
+ * @property {() => void} [init]
+ * @property {() => void} [exec]
+ * @property {(exitParams: Object) => Object} [exit]
+ * @property {() => void} [draw]
+ * @property {Renderer} [renderer]
+ * @property {InputManager} [inputManager]
+ */
+
 export default class StateMachine {
     states = [];
     constructor(states, initialStateIndex = 0, stateChangeCallback = ()=>{}) {
@@ -36,6 +48,10 @@ export default class StateMachine {
 }
 
 export class State {
+
+    /**
+     * @param {StateParams} config
+     */
     constructor({
         name,
         params,
